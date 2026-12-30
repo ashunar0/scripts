@@ -68,8 +68,24 @@ step 2 "GitHub CLI / VSCode"
 # brew install は入っていれば何もせず終わるので、スキップ判定は不要
 run brew install gh
 
-# --adopt: 手動で入れた VSCode が既にあれば、それを brew の管理下に引き取る
-run brew install --cask --adopt visual-studio-code
+# 手動で入れた VSCode を brew の管理下に移すと、権限の変更で失敗することがあるので、既にあればそのまま使う
+VSCODE_CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+if [ -x "$VSCODE_CODE" ]; then
+  echo "VSCode はインストール済みのためスキップします"
+else
+  # アプリの配置後に権限の変更だけ失敗することがあるので、成否はアプリの有無で判断する
+  run brew install --cask visual-studio-code || true
+  if [ ! -x "$VSCODE_CODE" ]; then
+    echo "VSCode をインストールできませんでした。"
+    echo "https://code.visualstudio.com/ からダウンロードして「アプリケーション」フォルダに入れたあと、もう一度同じコマンドを実行してください。"
+    exit 1
+  fi
+fi
+
+# 手動で入れた VSCode では code コマンドが使えないので、リンクを作る
+if ! command -v code >/dev/null 2>&1; then
+  run ln -sf "$VSCODE_CODE" "$HOMEBREW_PREFIX/bin/code"
+fi
 
 run git --version
 run gh --version
